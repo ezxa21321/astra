@@ -484,6 +484,93 @@ public class ChatActivity extends BaseFragment implements
     private ThanosEffect chatListThanosEffect;
     private ChatListViewPaddingsAnimator chatListViewPaddingsAnimator;
     private ChatListRecyclerView chatListView;
+    private org.telegram.ui.Components.ButterGramBackBadge buttergramBackBadge;
+    private boolean buttergramKeyboardWasOpen;
+
+    private void buttergramUpdateBadge() {
+        if (buttergramBackBadge == null) {
+            return;
+        }
+        if (!org.telegram.utils.settings.SharedSettings.buttergramBackBadge.get() || inPreviewMode) {
+            buttergramBackBadge.setCount(0);
+            return;
+        }
+        int count = getMessagesStorage().getMainUnreadCount();
+        TLRPC.Dialog current = getMessagesController().dialogs_dict.get(dialog_id);
+        if (current != null && current.unread_count > 0) {
+            count--;
+        }
+        buttergramBackBadge.setCount(count);
+        buttergramLayoutBadge(count);
+    }
+
+    /** The badge sits inside a widened back pill, centered on the arrow row. */
+    private void buttergramLayoutBadge(int count) {
+        if (buttergramBackBadge == null || actionBar == null) {
+            return;
+        }
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) buttergramBackBadge.getLayoutParams();
+        int top = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0) + (ActionBar.getCurrentActionBarHeight() - AndroidUtilities.dp(18)) / 2;
+        int extra = count > 0 ? buttergramBackBadge.getBadgeWidth() + AndroidUtilities.dp(6) : 0;
+        if (lp != null && (lp.topMargin != top || lp.leftMargin != AndroidUtilities.dp(38))) {
+            lp.topMargin = top;
+            lp.leftMargin = AndroidUtilities.dp(38);
+            buttergramBackBadge.setLayoutParams(lp);
+        }
+        if (actionBar.buttergramBackExtra != extra) {
+            actionBar.buttergramBackExtra = extra;
+            actionBar.requestLayout();
+            actionBar.invalidate();
+        }
+    }
+
+    private static final int BUTTERGRAM_AVATAR_ITEM = 7777;
+    private ActionBarMenuItem buttergramAvatarItem;
+    private BackupImageView buttergramAvatarView;
+
+    /** iOS-style header: the chat avatar sits in the right pill, the title is centered in its own pill. */
+    private long buttergramAvatarKey;
+
+    private void buttergramRefreshRightAvatar(boolean reload) {
+        if (actionBar == null || avatarContainer == null || isReport() || startLoadFromDate != 0) {
+            return;
+        }
+        boolean enabled = org.telegram.utils.settings.SharedSettings.buttergramChatCenterTitle.get() && !inPreviewMode;
+        if (!enabled) {
+            if (buttergramAvatarItem != null) {
+                buttergramAvatarItem.setVisibility(View.GONE);
+            }
+            return;
+        }
+        ActionBarMenu menu = actionBar.createMenu();
+        if (buttergramAvatarItem == null) {
+            buttergramAvatarItem = menu.addItemWithWidth(BUTTERGRAM_AVATAR_ITEM, 0, AndroidUtilities.dp(46));
+            buttergramAvatarView = new BackupImageView(getParentActivity() != null ? getParentActivity() : buttergramAvatarItem.getContext());
+            buttergramAvatarView.setRoundRadius(AndroidUtilities.dp(18));
+            buttergramAvatarItem.addView(buttergramAvatarView, LayoutHelper.createFrame(36, 36, Gravity.CENTER));
+        }
+        buttergramAvatarItem.setVisibility(View.VISIBLE);
+        // keep it the right-most item
+        if (menu.indexOfChild(buttergramAvatarItem) != menu.getChildCount() - 1) {
+            menu.removeView(buttergramAvatarItem);
+            menu.addView(buttergramAvatarItem);
+            actionBar.checkMenuItemsWidth();
+        }
+        TLObject object = currentUser != null ? currentUser : currentChat;
+        long key = currentUser != null ? currentUser.id : currentChat != null ? -currentChat.id : 0;
+        if (object != null && (reload || key != buttergramAvatarKey)) {
+            buttergramAvatarKey = key;
+            AvatarDrawable drawable = new AvatarDrawable();
+            drawable.setInfo(currentAccount, object);
+            if (currentUser != null && UserObject.isUserSelf(currentUser)) {
+                drawable.setAvatarType(AvatarDrawable.AVATAR_TYPE_SAVED);
+                buttergramAvatarView.setForUserOrChat(null, drawable);
+            } else {
+                buttergramAvatarView.setForUserOrChat(object, drawable);
+            }
+        }
+    }
+    private final org.telegram.ui.Components.ButterGramScreenshot buttergramScreenshot = new org.telegram.ui.Components.ButterGramScreenshot();
     private ChatListItemAnimator chatListItemAnimator;
     private GridLayoutManagerFixed chatLayoutManager;
     private ChatActivityAdapter chatAdapter;
@@ -1265,6 +1352,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_ADD_STICKER_TO_FAVORITES = 20;
     public final static int OPTION_DELETE_STICKER_FROM_FAVORITES = 21;
     public final static int OPTION_COPY_LINK = 22;
+    public final static int OPTION_BUTTERGRAM_EDITS = 5001;
     public final static int OPTION_REPORT_CHAT = 23;
     public final static int OPTION_CANCEL_SENDING = 24;
     public final static int OPTION_UNVOTE = 25;
@@ -3710,6 +3798,9 @@ public class ChatActivity extends BaseFragment implements
         } else {
             actionBar.setBackButtonDrawable(new BackDrawable(isReport()));
         }
+        buttergramBackBadge = new org.telegram.ui.Components.ButterGramBackBadge(context);
+        actionBar.addView(buttergramBackBadge, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 18, Gravity.LEFT | Gravity.TOP, 30, (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight / AndroidUtilities.density : 0) + 7, 0, 0));
+        buttergramUpdateBadge();
 
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -3717,6 +3808,10 @@ public class ChatActivity extends BaseFragment implements
                 // the chat's menu is also opened from the sidebar: what it does is in the chat
                 if (id != chat_menu_options && id != chat_menu_topics_panel && id != -1 && topicsPanel != null && topicsPanel.isOpen()) {
                     topicsPanel.close();
+                }
+                if (id == BUTTERGRAM_AVATAR_ITEM) {
+                    avatarContainer.openProfile(true);
+                    return;
                 }
                 if (id == -1) {
                     if (isInPollAddOptionMode()) {
@@ -5137,7 +5232,7 @@ public class ChatActivity extends BaseFragment implements
                             fragment.setDelegate(ChatActivity.this);
                             presentFragment(fragment);
                         } else {
-                            showFieldPanelForReply(getSlidingMessageObject());
+                            buttergramSwipeAction(getSlidingMessageObject());
                         }
                     }
                     endTrackingX = slidingViewGetOffsetX();
@@ -7392,7 +7487,7 @@ public class ChatActivity extends BaseFragment implements
                 } else {
                     String username = ChatObject.getPublicUsername(chat);
                     if (username != null) {
-                        chatActivityEnterView.replaceWithText(start, len, "@" + username + " ", false);
+                        chatActivityEnterView.replaceWithText(start, len, "@" + username + (org.telegram.utils.settings.SharedSettings.buttergramMentionComma.get() ? ", " : " "), false);
                     }
                 }
             } else if (object instanceof TLRPC.User) {
@@ -7401,10 +7496,10 @@ public class ChatActivity extends BaseFragment implements
                     searchUserMessages(user, null);
                 } else {
                     if (UserObject.getPublicUsername(user) != null) {
-                        chatActivityEnterView.replaceWithText(start, len, "@" + UserObject.getPublicUsername(user) + " ", false);
+                        chatActivityEnterView.replaceWithText(start, len, "@" + UserObject.getPublicUsername(user) + (org.telegram.utils.settings.SharedSettings.buttergramMentionComma.get() ? ", " : " "), false);
                     } else {
                         String name = UserObject.getFirstName(user, false);
-                        Spannable spannable = new SpannableString(name + " ");
+                        Spannable spannable = new SpannableString(name + (org.telegram.utils.settings.SharedSettings.buttergramMentionComma.get() ? ", " : " "));
                         spannable.setSpan(new URLSpanUserMention("" + user.id, 3), 0, spannable.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                         chatActivityEnterView.replaceWithText(start, len, spannable, false);
                     }
@@ -7498,6 +7593,11 @@ public class ChatActivity extends BaseFragment implements
             } else if (object instanceof MediaDataController.KeywordResult) {
                 String code = ((MediaDataController.KeywordResult) object).emoji;
                 chatActivityEnterView.addEmojiToRecent(code);
+                // ButterGram: what a tap on an emoji suggestion does (0 replace, 1 insert after, 2 insert after with a space)
+                final int suggestMode = org.telegram.utils.settings.SharedSettings.buttergramEmojiSuggestMode.get();
+                final int insStart = suggestMode == 0 ? start : start + len;
+                final int insLen = suggestMode == 0 ? len : 0;
+                final String insPrefix = suggestMode == 2 ? " " : "";
                 if (code != null && code.startsWith("animated_")) {
                     try {
                         Paint.FontMetricsInt fontMetrics = null;
@@ -7516,12 +7616,12 @@ public class ChatActivity extends BaseFragment implements
                             span = new AnimatedEmojiSpan(documentId, fontMetrics);
                         }
                         emoji.setSpan(span, 0, emoji.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        chatActivityEnterView.replaceWithText(start, len, emoji, false);
+                        chatActivityEnterView.replaceWithText(insStart, insLen, insPrefix.isEmpty() ? emoji : new android.text.SpannableStringBuilder(insPrefix).append(emoji), false);
                     } catch (Exception ignore) {
-                        chatActivityEnterView.replaceWithText(start, len, code, true);
+                        chatActivityEnterView.replaceWithText(insStart, insLen, insPrefix + code, true);
                     }
                 } else {
-                    chatActivityEnterView.replaceWithText(start, len, code, true);
+                    chatActivityEnterView.replaceWithText(insStart, insLen, insPrefix + code, true);
                 }
                 mentionContainer.updateVisibility(false);
             }
@@ -22742,6 +22842,8 @@ public class ChatActivity extends BaseFragment implements
                 chatActivityEnterView.updateSendButtonPaid();
             }
         } else if (id == NotificationCenter.updateInterfaces) {
+            buttergramUpdateBadge();
+            buttergramRefreshRightAvatar(((Integer) args[0] & MessagesController.UPDATE_MASK_AVATAR) != 0);
             int updateMask = (Integer) args[0];
             if ((updateMask & MessagesController.UPDATE_MASK_NAME) != 0 || (updateMask & MessagesController.UPDATE_MASK_CHAT_NAME) != 0 || (updateMask & MessagesController.UPDATE_MASK_EMOJI_STATUS) != 0) {
                 if (currentChat != null) {
@@ -30659,6 +30761,17 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        buttergramScreenshot.start(this);
+        buttergramUpdateBadge();
+        buttergramRefreshRightAvatar(false);
+        if (buttergramKeyboardWasOpen && org.telegram.utils.settings.SharedSettings.buttergramRememberKeyboard.get()) {
+            buttergramKeyboardWasOpen = false;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (chatActivityEnterView != null && getParentActivity() != null) {
+                    chatActivityEnterView.openKeyboard();
+                }
+            }, 150);
+        }
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (openImport && getSendMessagesHelper().getImportingHistory(dialog_id) != null) {
@@ -30875,6 +30988,8 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onPause() {
         super.onPause();
+        buttergramScreenshot.stop();
+        buttergramKeyboardWasOpen = chatActivityEnterView != null && chatActivityEnterView.isKeyboardVisible();
         scrolling = false;
         if (scrimPopupWindow != null) {
             scrimPopupWindow.setPauseNotifications(false);
@@ -31957,6 +32072,7 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(R.drawable.msg_calendar2);
             }
 
+            org.telegram.messenger.ButterGram.filterMenu(items, options, icons);
             if (options.isEmpty() && optionsView == null) {
                 return false;
             }
@@ -34287,6 +34403,61 @@ public class ChatActivity extends BaseFragment implements
         MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
     }
 
+    /** ButterGram: earlier versions of an edited message, newest first. */
+    private void showButterGramEdits(MessageObject message) {
+        if (message == null || getParentActivity() == null) {
+            return;
+        }
+        java.util.List<Object[]> edits = org.telegram.messenger.ButterGram.getEdits(message);
+        if (edits.isEmpty()) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = edits.size() - 1; i >= 0; i--) {
+            Object[] entry = edits.get(i);
+            long date = ((Integer) entry[0]).longValue();
+            if (sb.length() > 0) {
+                sb.append("\n\n");
+            }
+            sb.append(LocaleController.formatSmallDateChat(date)).append(", ").append(org.telegram.messenger.ButterGram.formatTime(date)).append('\n');
+            sb.append((String) entry[1]);
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
+        builder.setTitle(LocaleController.getString(R.string.ButterGramEditHistory));
+        builder.setMessage(sb.toString());
+        builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
+        showDialog(builder.create());
+    }
+
+    /** ButterGram: what a swipe on a message does (reply by default). */
+    private void buttergramSwipeAction(MessageObject message) {
+        if (message == null) {
+            return;
+        }
+        switch (org.telegram.utils.settings.SharedSettings.buttergramSwipeAction.get()) {
+            case 1:
+                selectedObject = message;
+                processSelectedOption(OPTION_FORWARD);
+                break;
+            case 2: {
+                CharSequence text = message.messageText;
+                if (message.caption != null) {
+                    text = message.caption;
+                }
+                if (text != null && text.length() > 0) {
+                    AndroidUtilities.addToClipboard(text);
+                    BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+                }
+                break;
+            }
+            case 3:
+                break;
+            default:
+                showFieldPanelForReply(message);
+                break;
+        }
+    }
+
     private void processSelectedOption(int option) {
         if (selectedObject == null || getParentActivity() == null) {
             return;
@@ -34962,6 +35133,10 @@ public class ChatActivity extends BaseFragment implements
             }
             case OPTION_DELETE_STICKER_FROM_FAVORITES: {
                 getMediaDataController().addRecentSticker(MediaDataController.TYPE_FAVE, selectedObject, selectedObject.getDocument(), (int) (System.currentTimeMillis() / 1000), true);
+                break;
+            }
+            case OPTION_BUTTERGRAM_EDITS: {
+                showButterGramEdits(selectedObject);
                 break;
             }
             case OPTION_COPY_LINK: {
@@ -46700,6 +46875,11 @@ public class ChatActivity extends BaseFragment implements
                     items.add(LocaleController.getString(R.string.CopyLink));
                     options.add(OPTION_COPY_LINK);
                     icons.add(R.drawable.msg_link);
+                }
+                if (selectedObject != null && !org.telegram.messenger.ButterGram.getEdits(selectedObject).isEmpty()) {
+                    items.add(LocaleController.getString(R.string.ButterGramEditHistory));
+                    options.add(OPTION_BUTTERGRAM_EDITS);
+                    icons.add(R.drawable.msg_recent);
                 }
                 if (selectedObject != null && selectedObject.messageOwner != null && selectedObject.messageOwner.action == null && currentChat != null && currentChat.forum && !isTopic && selectedObject.messageOwner != null && selectedObject.messageOwner.reply_to != null && selectedObject.messageOwner.reply_to.forum_topic) {
                     items.add(LocaleController.getString(R.string.ViewInTopic));
