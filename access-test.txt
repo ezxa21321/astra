@@ -1,2 +1,0 @@
-Hologram repository access test.
-Created by CodeRabbit.
