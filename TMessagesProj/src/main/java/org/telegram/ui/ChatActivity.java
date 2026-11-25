@@ -15383,6 +15383,14 @@ public class ChatActivity extends BaseFragment implements
         showFieldPanel(show, null, null, null, webPage, true, 0, null, cancel, 0, true);
     }
 
+    public void showFieldPanelForForward(boolean show, ArrayList<MessageObject> messages, boolean hideSender) {
+        showFieldPanelForForward(show, messages);
+        if (messagePreviewParams != null) {
+            messagePreviewParams.hideForwardSendersName = hideSender;
+            showFieldPanelForForward(show, messages);
+        }
+    }
+
     public void showFieldPanelForForward(boolean show, ArrayList<MessageObject> messageObjectsToForward) {
         showFieldPanel(show, null, null, messageObjectsToForward, null, true, 0, null, false, 0, true);
     }
@@ -37662,7 +37670,7 @@ public class ChatActivity extends BaseFragment implements
                     cell.resetPressedLink(-1);
                 }
                 if (!messageObject.isVoice()) {
-                    showDialog(new AudioPlayerAlert(getContext(), themeDelegate));
+                    showDialog(com.exteragram.messenger.player.PlayerLauncher.create(getContext(), themeDelegate));
                 }
             } else if (str.startsWith("tonaddress:")) {
                 didPressTonAddress(cell, url, str.substring(11));

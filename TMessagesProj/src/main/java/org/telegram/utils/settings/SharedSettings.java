@@ -43,6 +43,36 @@ public final class SharedSettings {
     public static final EnumSetting<SimpleActionBarDoneButton.Shape> headerDoneButtonShape =
         EnumSetting.of("header_done_button_shape", SimpleActionBarDoneButton.Shape.TEXT);
 
+    public static final BooleanSetting hologramHidePhoneNumber =
+        BooleanSetting.of("hologram_hide_phone_number", false);
+
+    public static final IntSetting hologramShowIdAndDc =
+        IntSetting.of("hologram_show_id_and_dc", 0);
+
+    public static final BooleanSetting hologramMd3Player =
+        BooleanSetting.of("hologram_md3_player", true);
+
+    public static final BooleanSetting hologramMd3ProfileButtons =
+        BooleanSetting.of("hologram_md3_profile_buttons", false);
+
+    public static final BooleanSetting hologramMd3Loading =
+        BooleanSetting.of("hologram_md3_loading", false);
+
+    public static final BooleanSetting hologramMd3Slider =
+        BooleanSetting.of("hologram_md3_slider", false);
+
+    public static final BooleanSetting hologramMd3Switch =
+        BooleanSetting.of("hologram_md3_switch", false);
+
+    public static final BooleanSetting hologramMd3ChatHeader =
+        BooleanSetting.of("hologram_md3_chat_header", false);
+
+    public static final BooleanSetting hologramMd3Navigation =
+        BooleanSetting.of("hologram_md3_navigation", false);
+
+    public static final BooleanSetting hologramMd3FloatingButton =
+        BooleanSetting.of("hologram_md3_floating_button", false);
+
     private SharedSettings() {
     }
 }

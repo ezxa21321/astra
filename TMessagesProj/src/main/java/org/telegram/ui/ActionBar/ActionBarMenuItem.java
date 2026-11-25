@@ -2629,6 +2629,7 @@ public class ActionBarMenuItem extends FrameLayout {
         public int textSizeDp;
 
         private View view;
+        private LinearLayout.LayoutParams customLayoutParams;
         private View.OnClickListener overrideClickListener;
         private int visibility = VISIBLE, rightIconVisibility = VISIBLE;
 
@@ -2669,7 +2670,8 @@ public class ActionBarMenuItem extends FrameLayout {
         private View add(ActionBarMenuItem parent) {
             parent.createPopupLayout();
             if (view != null) {
-                parent.popupLayout.addView(view);
+                if (customLayoutParams != null) parent.popupLayout.addView(view, customLayoutParams);
+                else parent.popupLayout.addView(view);
             } else if (viewType == VIEW_TYPE_SUBITEM) {
                 ActionBarMenuSubItem cell = new ActionBarMenuSubItem(parent.getContext(), needCheck, false, false, parent.resourcesProvider);
                 cell.setTextAndIcon(text, icon, iconDrawable);
@@ -2843,8 +2845,18 @@ public class ActionBarMenuItem extends FrameLayout {
         return putLazyItem(Item.asSubItem(id, icon, iconDrawable, text, dismiss, needCheck));
     }
     public Item lazilyAddColoredGap() {
-        return putLazyItem(Item.asColoredGap());
+        Item item = Item.asColoredGap();
+        item.id = -1;
+        return putLazyItem(item);
     }
+    public Item lazilyAddView(View view, LinearLayout.LayoutParams layoutParams) {
+        Item item = new Item(VIEW_TYPE_TEXT);
+        item.id = -2;
+        item.view = view;
+        item.customLayoutParams = layoutParams;
+        return putLazyItem(item);
+    }
+
     public Item lazilyAddText(CharSequence text, int textSizeDp) {
         return putLazyItem(Item.asText(text, textSizeDp));
     }

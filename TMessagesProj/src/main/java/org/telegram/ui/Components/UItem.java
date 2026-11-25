@@ -32,6 +32,7 @@ public class UItem extends AdapterWithDiffUtils.Item {
     public View view;
     public int id;
     public boolean checked;
+    public boolean multiline;
     public boolean collapsed;
     public boolean enabled = true;
     public boolean reordering;
@@ -317,6 +318,13 @@ public class UItem extends AdapterWithDiffUtils.Item {
         return i;
     }
 
+    public static UItem asCheck(int id, CharSequence text, CharSequence value, boolean multiline) {
+        UItem i = asCheck(id, text);
+        i.textValue = value;
+        i.multiline = multiline;
+        return i;
+    }
+
     public static UItem asRadio(int id, CharSequence text) {
         UItem i = new UItem(UniversalAdapter.VIEW_TYPE_RADIO, false);
         i.id = id;
@@ -414,6 +422,12 @@ public class UItem extends AdapterWithDiffUtils.Item {
         item.intValue = chosen;
         item.intCallback = whenChose;
         item.longValue = -1;
+        return item;
+    }
+
+    public static UItem asSlideView(int id, String[] choices, int chosen, Utilities.Callback<Integer> whenChose) {
+        UItem item = asSlideView(choices, chosen, whenChose);
+        item.id = id;
         return item;
     }
 
@@ -558,6 +572,12 @@ public class UItem extends AdapterWithDiffUtils.Item {
         item.id = id;
         item.text = text;
         item.animatedText = subText;
+        return item;
+    }
+
+    public static UItem asExteraExpandableSwitch(int id, CharSequence text, CharSequence subText, View.OnClickListener callback) {
+        UItem item = asExpandableSwitch(id, text, subText);
+        item.clickCallback = callback;
         return item;
     }
 

@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import org.telegram.utils.settings.SharedSettings;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -41,6 +43,7 @@ public class RadialProgressView extends View implements Theme.Colorable {
     private DecelerateInterpolator decelerateInterpolator;
     private AccelerateInterpolator accelerateInterpolator;
     private Paint progressPaint;
+    private final Paint hologramTrackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final float rotationTime = 2000;
     private static final float risingTime = 500;
     private int size;
@@ -270,14 +273,25 @@ public class RadialProgressView extends View implements Theme.Colorable {
         int x = (getMeasuredWidth() - size) / 2;
         int y = (getMeasuredHeight() - size) / 2;
         cicleRect.set(x, y, x + size, y + size);
+        drawHologramTrack(canvas);
         canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
         updateAnimation();
     }
 
     public void draw(Canvas canvas, float cx, float cy) {
         cicleRect.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy +  size / 2f);
+        drawHologramTrack(canvas);
         canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
         updateAnimation();
+    }
+
+    private void drawHologramTrack(Canvas canvas) {
+        if (!SharedSettings.hologramMd3Loading.get()) return;
+        hologramTrackPaint.setStyle(Paint.Style.STROKE);
+        hologramTrackPaint.setStrokeWidth(progressPaint.getStrokeWidth());
+        hologramTrackPaint.setColor(progressPaint.getColor());
+        hologramTrackPaint.setAlpha(progressPaint.getAlpha() / 5);
+        canvas.drawOval(cicleRect, hologramTrackPaint);
     }
 
     public boolean isCircle() {

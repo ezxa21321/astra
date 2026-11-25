@@ -2016,6 +2016,13 @@ public class ItemOptions {
         }
     }
 
+    private boolean dismissOnMoveOutside;
+
+    public ItemOptions setDismissOnMoveOutside(boolean dismiss) {
+        dismissOnMoveOutside = dismiss;
+        return this;
+    }
+
     private void releaseHover(int rawX, int rawY) {
         updateHover(rawX, rawY);
         if (hoveredItem != null) {
@@ -2023,6 +2030,12 @@ public class ItemOptions {
             hoveredItem = null;
             target.setPressed(false);
             target.performClick();
+        } else if (dismissOnMoveOutside && scrimView != null) {
+            int[] loc = new int[2];
+            scrimView.getLocationOnScreen(loc);
+            if (rawX < loc[0] || rawX > loc[0] + scrimView.getWidth() || rawY < loc[1] || rawY > loc[1] + scrimView.getHeight()) {
+                dismiss();
+            }
         }
     }
 
