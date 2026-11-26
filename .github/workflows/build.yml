@@ -15,6 +15,24 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Check Firebase configuration
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          package = next((line.partition('=')[2].strip() for line in pathlib.Path('gradle.properties').read_text().splitlines() if line.startswith('APP_PACKAGE=')), None)
+          config_path = pathlib.Path('TMessagesProj_App/google-services.json')
+          try:
+              config = json.loads(config_path.read_text())
+          except (OSError, ValueError):
+              sys.exit(f'::error::Cannot read {config_path}. Download google-services.json from Firebase.')
+          clients = config.get('client', [])
+          if not package or not any(client.get('client_info', {}).get('android_client_info', {}).get('package_name') == package for client in clients):
+              sys.exit(f'::error::No Firebase client for {package or "APP_PACKAGE"}. Register the Android app in Firebase and replace {config_path}.')
+          PY
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
