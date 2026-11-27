@@ -8,6 +8,8 @@
 
 package org.telegram.messenger;
 
+import com.exteragram.messenger.ExteraConfig;
+
 import static org.telegram.ui.PhotoViewer.getTempFileAbsolutePath;
 
 import android.Manifest;
@@ -1137,6 +1139,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     private HashMap<Integer, MessageObject> playlistMap = new HashMap<>();
     private ArrayList<MessageObject> shuffledPlaylist = new ArrayList<>();
     private int currentPlaylistNum;
+    private MessageObject detachedPlayingObject;
+    private MessageObject detachedAnchor;
     private boolean forceLoopCurrentPlaylist;
     private boolean[] playlistEndReached = new boolean[]{false, false};
     private boolean loadingPlaylist;
@@ -1781,6 +1785,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         playlist.clear();
         playlistMap.clear();
         shuffledPlaylist.clear();
+        detachedPlayingObject = null;
+        detachedAnchor = null;
         playlistClassGuid = 0;
         playlistEndReached[0] = playlistEndReached[1] = false;
         playlistMergeDialogId = 0;
@@ -2068,6 +2074,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                     int newIndex = playlist.indexOf(playingMessageObject);
                     if (newIndex >= 0) {
                         currentPlaylistNum = newIndex;
+                    } else if (isPlayingDetached()) {
+                        restoreDetachedIndex(playlist);
                     } else {
                         if (currentPlaylistNum < 0 || currentPlaylistNum >= playlist.size()) {
                             currentPlaylistNum = 0;
@@ -2800,7 +2808,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     public int getPlayingMessageObjectNum() {
-        return currentPlaylistNum;
+        int index = findPlaylistNum(SharedConfig.shuffleMusic ? shuffledPlaylist : playlist);
+        return index >= 0 ? index : currentPlaylistNum;
     }
 
     private void buildShuffledPlayList() {
@@ -2810,10 +2819,13 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         ArrayList<MessageObject> all = new ArrayList<>(playlist);
         shuffledPlaylist.clear();
 
+        final boolean detached = isPlayingDetached();
         MessageObject messageObject = null;
-        if (currentPlaylistNum >= 0 && currentPlaylistNum < playlist.size()) {
-            messageObject = playlist.get(currentPlaylistNum);
-            all.remove(currentPlaylistNum);
+        final int playingIndex = playingMessageObject != null ? playlist.indexOf(playingMessageObject) : -1;
+        final int currentIndex = playingIndex >= 0 ? playingIndex : currentPlaylistNum;
+        if (!detached && currentIndex >= 0 && currentIndex < playlist.size()) {
+            messageObject = playlist.get(currentIndex);
+            all.remove(currentIndex);
         }
 
         int count = all.size();
@@ -2825,6 +2837,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         if (messageObject != null) {
             shuffledPlaylist.add(messageObject);
             currentPlaylistNum = shuffledPlaylist.size() - 1;
+        } else if (detached) {
+            currentPlaylistNum = shuffledPlaylist.size();
+            detachedAnchor = null;
         }
     }
 
@@ -3049,13 +3064,16 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     private void playNextMessageWithoutOrder(boolean byStop) {
         ArrayList<MessageObject> currentPlayList = SharedConfig.shuffleMusic ? shuffledPlaylist : playlist;
+        syncPlaylistNum(currentPlayList);
+        final boolean detached = isPlayingDetached();
 
-        if (byStop && (SharedConfig.repeatMode == 2 || SharedConfig.repeatMode == 1 && currentPlayList.size() == 1) && !forceLoopCurrentPlaylist) {
+        if (byStop && (SharedConfig.repeatMode == 2 || SharedConfig.repeatMode == 1 && currentPlayList.size() == 1 && !detached) && !forceLoopCurrentPlaylist) {
+            final MessageObject detachedObject = detached ? playingMessageObject : null;
             cleanupPlayer(false, false);
-            if (currentPlaylistNum < 0 || currentPlaylistNum >= currentPlayList.size()) {
+            if (detachedObject == null && (currentPlaylistNum < 0 || currentPlaylistNum >= currentPlayList.size())) {
                 return;
             }
-            MessageObject messageObject = currentPlayList.get(currentPlaylistNum);
+            MessageObject messageObject = detachedObject != null ? detachedObject : currentPlayList.get(currentPlaylistNum);
             messageObject.audioProgress = 0;
             messageObject.audioProgressSec = 0;
             playMessage(messageObject);
@@ -3114,10 +3132,12 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     public void playPreviousMessage() {
         ArrayList<MessageObject> currentPlayList = SharedConfig.shuffleMusic ? shuffledPlaylist : playlist;
-        if (currentPlayList.isEmpty() || currentPlaylistNum < 0 || currentPlaylistNum >= currentPlayList.size()) {
+        syncPlaylistNum(currentPlayList);
+        final boolean detached = isPlayingDetached();
+        if (currentPlayList.isEmpty() || !detached && (currentPlaylistNum < 0 || currentPlaylistNum >= currentPlayList.size())) {
             return;
         }
-        MessageObject currentSong = currentPlayList.get(currentPlaylistNum);
+        MessageObject currentSong = detached ? playingMessageObject : currentPlayList.get(currentPlaylistNum);
         if (currentSong.audioProgressSec > 10) {
             seekToProgress(currentSong, 0);
             return;
@@ -3132,11 +3152,67 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
     
     // saved music lists are stored top to bottom, while chat playlists are stored oldest first
+    public int getNextTrackDirection() {
+        return isPlaylistOrderReversed() ? 1 : -1;
+    }
+
+    public void removeFromPlaylist(MessageObject message) {
+        final ArrayList<MessageObject> current = SharedConfig.shuffleMusic ? shuffledPlaylist : playlist;
+        final boolean wasDetached = isPlayingDetached();
+        final int index = current.indexOf(message);
+        playlist.remove(message);
+        shuffledPlaylist.remove(message);
+        if (index < 0) return;
+        if (message == playingMessageObject) {
+            detachedPlayingObject = message;
+            currentPlaylistNum = index;
+        } else if (index < currentPlaylistNum) {
+            currentPlaylistNum--;
+        } else if (!wasDetached || index != currentPlaylistNum) {
+            return;
+        }
+        if (isPlayingDetached()) {
+            detachedAnchor = currentPlaylistNum >= 0 && currentPlaylistNum < current.size() ? current.get(currentPlaylistNum) : null;
+        }
+    }
+
+    private boolean isPlayingDetached() {
+        if (detachedPlayingObject == null) return false;
+        if (detachedPlayingObject != playingMessageObject || playlist.contains(detachedPlayingObject)) {
+            detachedPlayingObject = null;
+            detachedAnchor = null;
+            return false;
+        }
+        return true;
+    }
+
+    private void restoreDetachedIndex(ArrayList<MessageObject> list) {
+        final int index = detachedAnchor != null ? list.indexOf(detachedAnchor) : -1;
+        currentPlaylistNum = index >= 0 ? index : list.size();
+        if (index < 0) detachedAnchor = null;
+    }
+
+    private void syncPlaylistNum(ArrayList<MessageObject> list) {
+        int index = findPlaylistNum(list);
+        if (index >= 0) currentPlaylistNum = index;
+    }
+
+    private int findPlaylistNum(ArrayList<MessageObject> list) {
+        if (playingMessageObject == null || isPlayingDetached()) return -1;
+        if (currentPlaylistNum >= 0 && currentPlaylistNum < list.size() && list.get(currentPlaylistNum) == playingMessageObject) return currentPlaylistNum;
+        return list.indexOf(playingMessageObject);
+    }
+
     private boolean isPlaylistOrderReversed() {
         return currentSavedMusicList != null ? !SharedConfig.playOrderReversed : SharedConfig.playOrderReversed;
     }
 
     private boolean traversePlaylist(ArrayList<MessageObject> playlist, int direction) {
+        if (isPlayingDetached()) {
+            detachedPlayingObject = null;
+            detachedAnchor = null;
+            if (direction > 0) currentPlaylistNum--;
+        }
         boolean last = false;
         final int wasCurrentPlaylistNum = currentPlaylistNum;
         int connectionState = ConnectionsManager.getInstance(UserConfig.selectedAccount).getConnectionState();
@@ -3206,7 +3282,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         }
         int nextIndex;
         if (isPlaylistOrderReversed()) {
-            nextIndex = currentPlaylistNum + 1;
+            nextIndex = isPlayingDetached() ? currentPlaylistNum : currentPlaylistNum + 1;
             if (nextIndex >= currentPlayList.size()) {
                 nextIndex = 0;
             }
@@ -3396,7 +3472,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             }
         }
         if (audioPlayer != null) {
-            audioPlayer.setPlaybackSpeed(Math.round(speed * 10f) / 10f);
+            audioPlayer.setPlaybackSpeed(Math.round(speed * 10f) / 10f, music && ExteraConfig.getNewPlayerStyle() && ExteraConfig.getPlayerSpeedPitch());
         } else if (videoPlayer != null) {
             videoPlayer.setPlaybackSpeed(Math.round(speed * 10f) / 10f);
         }
@@ -3412,6 +3488,18 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     public float getPlaybackSpeed(boolean music) {
         return music ? currentMusicPlaybackSpeed : currentPlaybackSpeed;
+    }
+
+    public void setRewindPlaybackSpeed(float speed) {
+        if (audioPlayer != null) audioPlayer.setPlaybackSpeed(Math.round(speed * 10f) / 10f);
+    }
+
+    public void restoreMusicPlaybackSpeed() {
+        if (audioPlayer != null) audioPlayer.setPlaybackSpeed(Math.round(currentMusicPlaybackSpeed * 10f) / 10f, ExteraConfig.getNewPlayerStyle() && ExteraConfig.getPlayerSpeedPitch());
+    }
+
+    public void pauseAndStopLoading(MessageObject messageObject) {
+        if (audioPlayer != null && pauseMessage(messageObject, false)) audioPlayer.stopLoading();
     }
 
     public float getFastPlaybackSpeed(boolean music) {
@@ -4075,9 +4163,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                             messageObject.audioProgress = seekToProgressPending = pos;
                         }
                         shouldSavePositionForCurrentAudio = name;
-                        if (Math.abs(currentMusicPlaybackSpeed - 1.0f) > 0.001f) {
-                            audioPlayer.setPlaybackSpeed(Math.round(currentMusicPlaybackSpeed * 10f) / 10f);
-                        }
+                    }
+                    if ((ExteraConfig.getNewPlayerStyle() || messageObject.getDuration() >= 10 * 60) && Math.abs(currentMusicPlaybackSpeed - 1.0f) > 0.001f) {
+                        audioPlayer.setPlaybackSpeed(Math.round(currentMusicPlaybackSpeed * 10f) / 10f, ExteraConfig.getNewPlayerStyle() && ExteraConfig.getPlayerSpeedPitch());
                     }
                 }
                 if (messageObject.forceSeekTo >= 0) {
@@ -4376,7 +4464,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             } else {
                 if (playingMessageObject != null) {
                     currentPlaylistNum = playlist.indexOf(playingMessageObject);
-                    if (currentPlaylistNum == -1) {
+                    if (currentPlaylistNum == -1 && isPlayingDetached()) {
+                        restoreDetachedIndex(playlist);
+                    } else if (currentPlaylistNum == -1) {
                         clearPlaylist();
                         cleanupPlayer(true, true);
                     }

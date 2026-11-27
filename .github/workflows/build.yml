@@ -15,6 +15,33 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Check Firebase configuration
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          package = next((line.partition('=')[2].strip() for line in pathlib.Path('gradle.properties').read_text().splitlines() if line.startswith('APP_PACKAGE=')), None)
+          app_dir = pathlib.Path('TMessagesProj_App')
+          candidates = [
+              app_dir / 'src/afat/release/google-services.json',
+              app_dir / 'src/release/afat/google-services.json',
+              app_dir / 'src/afatRelease/google-services.json',
+              app_dir / 'src/release/google-services.json',
+              app_dir / 'src/afat/google-services.json',
+              app_dir / 'google-services.json',
+          ]
+          config_path = next((path for path in candidates if path.is_file()), candidates[-1])
+          try:
+              config = json.loads(config_path.read_text())
+          except (OSError, ValueError):
+              sys.exit(f'::error::Cannot read {config_path}. Download google-services.json from Firebase.')
+          clients = config.get('client', [])
+          if not package or not any(client.get('client_info', {}).get('android_client_info', {}).get('package_name') == package for client in clients):
+              sys.exit(f'::error::No Firebase client for {package or "APP_PACKAGE"}. Register the Android app in Firebase and replace {config_path}.')
+          PY
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,7 +52,7 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
-            "ndk;27.2.12479018" "cmake;3.22.1" "build-tools;36.0.0" "platforms;android-36"
+            "ndk;27.2.12479018" "cmake;3.22.1" "build-tools;36.0.0" "platforms;android-36" "platforms;android-37.0"
 
       - name: Build APK
         run: |

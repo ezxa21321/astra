@@ -3130,9 +3130,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 pushOpened = false;
                 isNew = false;
             } else if (showPlayer) {
-                if (!actionBarLayout.getFragmentStack().isEmpty()) {
+                if (!actionBarLayout.getFragmentStack().isEmpty() && !com.exteragram.messenger.player.PlayerLauncher.isShowing()) {
                     BaseFragment fragment = actionBarLayout.getFragmentStack().get(0);
-                    fragment.showDialog(new AudioPlayerAlert(this, null));
+                    fragment.showDialog(com.exteragram.messenger.player.PlayerLauncher.create(this, null));
                 }
                 pushOpened = false;
             } else if (showLocations) {

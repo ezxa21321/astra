@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import org.telegram.utils.settings.SharedSettings;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
@@ -468,7 +470,8 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
 
         float centerY = getMeasuredHeight() / 2f;
         float left = selectorWidth / 2f, right = getMeasuredWidth() - selectorWidth / 2;
-        float top = centerY - AndroidUtilities.dp(lineWidthDp) / 2f, bottom = centerY + AndroidUtilities.dp(lineWidthDp) / 2f;
+        float lineWidth = !twoSided && SharedSettings.hologramMd3Slider.get() ? Math.max(lineWidthDp, 6) : lineWidthDp;
+        float top = centerY - AndroidUtilities.dp(lineWidth) / 2f, bottom = centerY + AndroidUtilities.dp(lineWidth) / 2f;
 
         rect.set(left, top, right, bottom);
         drawProgressBar(canvas, rect, innerPaint1);
@@ -506,7 +509,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             hoverDrawable.draw(canvas);
         }
         boolean needInvalidate = false;
-        int newRad = AndroidUtilities.dp(pressed ? 8 : 6);
+        int newRad = AndroidUtilities.dp(!twoSided && SharedSettings.hologramMd3Slider.get() ? (pressed ? 10 : 8) : (pressed ? 8 : 6));
         long newUpdateTime = SystemClock.elapsedRealtime();
         long dt = newUpdateTime - lastUpdateTime;
         if (dt > 18) {

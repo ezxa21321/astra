@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "558546127701",
+    "project_id": "hologram-bc3b2",
+    "storage_bucket": "hologram-bc3b2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:558546127701:android:9a7bc64fbb58532e0d7ddc",
+        "android_client_info": {
+          "package_name": "com.hologram"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCdW2wmj93CBN1Pncfy5tsIXRQwP_2X79A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

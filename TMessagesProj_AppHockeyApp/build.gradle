@@ -30,7 +30,7 @@ dependencies {
 }
 
 android {
-    compileSdkVersion 36
+    compileSdkVersion 37
     buildToolsVersion '36.0.0'
 
     defaultConfig.applicationId = APP_PACKAGE
@@ -149,6 +149,7 @@ android {
     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
 
     applicationVariants.all { variant ->
+        variant.resValue "string", "hologram_account_settings_package", variant.applicationId
         variant.outputs.all { output ->
             outputFileName = "Telegram-Beta.apk"
             output.versionCodeOverride = defaultConfig.versionCode * 10 + variant.productFlavors.get(0).abiVersionCode

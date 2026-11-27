@@ -8,6 +8,8 @@
 
 package org.telegram.ui;
 
+import org.telegram.utils.settings.SharedSettings;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.ilerp;
@@ -666,6 +668,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int infoHeaderRowEmpty;
     private int infoEndRowEmpty;
     private int phoneRow;
+    private int hologramIdRow;
     private int noteRow;
     private int locationRow;
     private int userInfoRow;
@@ -3862,7 +3865,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     MediaController.getInstance().getPlaylist().clear();
                     MediaController.getInstance().getPlaylist().addAll(savedMusicList.list);
                     if (!sameList) MediaController.getInstance().playMessage(savedMusicList.list.get(0));
-                    showDialog(new AudioPlayerAlert(getContext(), getResourceProvider()));
+                    showDialog(com.exteragram.messenger.player.PlayerLauncher.create(getContext(), getResourceProvider()));
                 }
             });
 
@@ -4458,7 +4461,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 onMemberClick(participant, false, view);
             } else if (position == addMemberRow) {
                 openAddMember();
-            } else if (position == usernameRow) {
+            } else if (position == usernameRow || position == hologramIdRow) {
                 processOnClickOrPress(position, view, x, y);
             } else if (position == linkedCommunityRow) {
                 if (currentChat != null) {
@@ -7434,7 +7437,27 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         presentFragment(fragment);
     }
 
+    private long getHologramProfileId() {
+        return HologramProfileId.format(userId, chatId, currentChat != null && ChatObject.isChannel(currentChat), SharedSettings.hologramShowIdAndDc.get());
+    }
+
+    private int getHologramProfileDc() {
+        if (userId == getUserConfig().getClientUserId()) return getConnectionsManager().getCurrentDatacenterId();
+        if (userId != 0) {
+            TLRPC.User user = getMessagesController().getUser(userId);
+            if (userInfo != null && userInfo.profile_photo != null && userInfo.profile_photo.dc_id > 0) return userInfo.profile_photo.dc_id;
+            return user != null && user.photo != null && !user.photo.personal ? user.photo.dc_id : 0;
+        }
+        return currentChat != null && currentChat.photo != null ? currentChat.photo.dc_id : 0;
+    }
+
     private boolean processOnClickOrPress(final int position, final View view, final float x, final float y) {
+        if (position == hologramIdRow) {
+            if (AndroidUtilities.addToClipboard(String.valueOf(getHologramProfileId()))) {
+                BulletinFactory.of(this).createCopyBulletin(getString(R.string.TextCopied)).show();
+            }
+            return true;
+        }
         if (position == usernameRow || position == setUsernameRow) {
             final String username;
             final TLRPC.TL_username usernameObj;
@@ -10879,6 +10902,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         infoHeaderRowEmpty = -1;
         infoEndRowEmpty = -1;
         phoneRow = -1;
+        hologramIdRow = -1;
         noteRow = -1;
         userInfoRow = -1;
         locationRow = -1;
@@ -10984,7 +11008,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     setAvatarSectionRow = rowCount++;
                 }
                 numberSectionRow = rowCount++;
-                numberRow = rowCount++;
+                if (!SharedSettings.hologramHidePhoneNumber.get()) numberRow = rowCount++;
+                if (SharedSettings.hologramShowIdAndDc.get() != 0) hologramIdRow = rowCount++;
                 setUsernameRow = rowCount++;
                 bioRow = rowCount++;
 
@@ -10994,7 +11019,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (suggestions.contains("PREMIUM_GRACE")) {
                     graceSuggestionRow = rowCount++;
                     graceSuggestionSectionRow = rowCount++;
-                } else if (suggestions.contains("VALIDATE_PHONE_NUMBER")) {
+                } else if (suggestions.contains("VALIDATE_PHONE_NUMBER") && !SharedSettings.hologramHidePhoneNumber.get()) {
                     phoneSuggestionRow = rowCount++;
                     phoneSuggestionSectionRow = rowCount++;
                 } else if (suggestions.contains("VALIDATE_PASSWORD")) {
@@ -11069,7 +11094,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
                 infoStartRow = rowCount;
-                if (!isBot && (hasPhone || !hasInfo)) {
+                if (!isBot && (hasPhone || !hasInfo) && !(SharedSettings.hologramHidePhoneNumber.get() && userId == getUserConfig().getClientUserId())) {
                     phoneRow = rowCount++;
                 }
                 if (userInfo != null && !TextUtils.isEmpty(userInfo.about)) {
@@ -11098,6 +11123,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (isBot && user != null && user.bot_has_main_app) {
                     botAppRow = rowCount++;
                 }
+                if (SharedSettings.hologramShowIdAndDc.get() != 0) hologramIdRow = rowCount++;
                 infoEndRow = rowCount - 1;
                 infoSectionRow = rowCount++;
 
@@ -11213,7 +11239,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 sharedMediaRow = rowCount++;
             }
         } else if (chatId != 0) {
-            if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLRPC.TL_channelLocation) || ChatObject.isPublic(currentChat)) {
+            if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLRPC.TL_channelLocation) || ChatObject.isPublic(currentChat) || SharedSettings.hologramShowIdAndDc.get() != 0) {
                 if (emptyRow < 0 && emptyRow2 < 0) {
                     if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
                         emptyRow2 = rowCount++;
@@ -11236,6 +11262,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (ChatObject.isPublic(currentChat)) {
                     usernameRow = rowCount++;
                 }
+                if (SharedSettings.hologramShowIdAndDc.get() != 0) hologramIdRow = rowCount++;
             }
             if (emptyRow < 0 && emptyRow2 < 0) {
                 if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
@@ -13653,6 +13680,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
                             containsGift = !myProfile && today && !getMessagesController().premiumPurchaseBlocked();
                         }
+                    } else if (position == hologramIdRow) {
+                        int dc = getHologramProfileDc();
+                        detailCell.setTextAndValue(String.valueOf(getHologramProfileId()), dc <= 0 ? "ID" : userId == getUserConfig().getClientUserId() ? "ID · DC" + dc : formatString(R.string.HologramProfilePhotoDc, dc), false);
                     } else if (position == phoneRow) {
                         String text;
                         TLRPC.User user = getMessagesController().getUser(userId);
@@ -14451,7 +14481,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             if (notificationRow != -1) {
                 int position = holder.getAdapterPosition();
-                return position == notificationRow || position == numberRow || position == privacyRow ||
+                return position == hologramIdRow || position == notificationRow || position == numberRow || position == privacyRow ||
                         position == languageRow || position == setUsernameRow || position == bioRow ||
                         position == versionRow || position == dataRow || position == chatRow ||
                         position == questionRow || position == devicesRow || position == filtersRow || position == stickersRow ||
@@ -14487,7 +14517,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
+            } else if (position == hologramIdRow || position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -15866,6 +15896,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, unofficialSecurityRiskDividerRow, sparseIntArray);
             put(++pointer, linkedCommunityRow, sparseIntArray);
             put(++pointer, linkedCommunityDividerRow, sparseIntArray);
+            put(++pointer, hologramIdRow, sparseIntArray);
         }
 
         private void put(int id, int position, SparseIntArray sparseIntArray) {

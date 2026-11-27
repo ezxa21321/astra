@@ -1,5 +1,7 @@
 package org.telegram.ui.Components;
 
+import org.telegram.utils.settings.SharedSettings;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.LocaleController.getString;
@@ -263,7 +265,7 @@ public class ProfileActionsView extends View {
         final float betweenPadding = xpadding / 2f;
         final float width = getItemWidth();
         float left = xpadding;
-        float r = getRoundRadius();
+        float r = SharedSettings.hologramMd3ProfileButtons.get() ? dp(24) : getRoundRadius();
 
         Action newFirstAction = null, newLastAction = null;
         int c = actions.size();
