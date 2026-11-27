@@ -23,7 +23,16 @@ jobs:
           import sys
 
           package = next((line.partition('=')[2].strip() for line in pathlib.Path('gradle.properties').read_text().splitlines() if line.startswith('APP_PACKAGE=')), None)
-          config_path = pathlib.Path('TMessagesProj_App/google-services.json')
+          app_dir = pathlib.Path('TMessagesProj_App')
+          candidates = [
+              app_dir / 'src/afat/release/google-services.json',
+              app_dir / 'src/release/afat/google-services.json',
+              app_dir / 'src/afatRelease/google-services.json',
+              app_dir / 'src/release/google-services.json',
+              app_dir / 'src/afat/google-services.json',
+              app_dir / 'google-services.json',
+          ]
+          config_path = next((path for path in candidates if path.is_file()), candidates[-1])
           try:
               config = json.loads(config_path.read_text())
           except (OSError, ValueError):
