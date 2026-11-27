@@ -73,6 +73,12 @@
 -dontwarn org.checkerframework.**
 -dontwarn javax.annotation.**
 
+# SDK 37 omits the legacy fingerprint API from its public stubs. These framework
+# classes remain referenced by the existing compatibility code for older devices.
+-dontwarn android.hardware.fingerprint.FingerprintManager
+-dontwarn android.hardware.fingerprint.FingerprintManager$AuthenticationCallback
+-dontwarn android.hardware.fingerprint.FingerprintManager$CryptoObject
+
 -keep class io.nano.tex.** {*;}
 
 -keep class org.telegram.tgnet.** { *; }
