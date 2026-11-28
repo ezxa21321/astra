@@ -90,3 +90,5 @@ jobs:
           name: Hologram-apk
           path: TMessagesProj_App/build/outputs/apk/afat/release/*.apk
           if-no-files-found: error
+
+# Trigger build with Telegram API secret validation enabled.
