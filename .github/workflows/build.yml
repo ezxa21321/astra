@@ -1,5 +1,9 @@
 name: Build
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/exteragram-style-settings-md3
 
 jobs:
   build:
@@ -14,6 +18,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Verify Telegram API secrets
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          if [ -z "$TELEGRAM_API_ID" ] || [ -z "$TELEGRAM_API_HASH" ]; then
+            echo "::error::Missing TELEGRAM_API_ID or TELEGRAM_API_HASH repository secret."
+            exit 1
+          fi
+          if ! [[ "$TELEGRAM_API_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::TELEGRAM_API_ID must contain only digits."
+            exit 1
+          fi
+          if ! [[ "$TELEGRAM_API_HASH" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo "::error::TELEGRAM_API_HASH must be a 32-character hexadecimal value."
+            exit 1
+          fi
+          echo "Telegram API secrets are present and have valid formats."
 
       - name: Check Firebase configuration
         run: |
@@ -55,6 +78,9 @@ jobs:
             "ndk;27.2.12479018" "cmake;3.22.1" "build-tools;36.0.0" "platforms;android-36" "platforms;android-37.0"
 
       - name: Build APK
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatRelease
@@ -64,3 +90,5 @@ jobs:
           name: Hologram-apk
           path: TMessagesProj_App/build/outputs/apk/afat/release/*.apk
           if-no-files-found: error
+
+# Trigger build with Telegram API secret validation enabled.

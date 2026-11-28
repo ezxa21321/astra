@@ -354,4 +354,9 @@
     <string name="PlayerYandexLogout">Выйти из Яндекс Музыки</string>
     <string name="PlayerYandexLogoutInfo">Видеошоты перестанут показываться, пока вы снова не войдёте.</string>
     <string name="HologramExteraCredit">Основано на exteraGram</string>
+    <string name="HologramGeneralSection">Основные</string>
+    <string name="HologramMd3EnableAll">Включить весь Material 3</string>
+    <string name="HologramMd3EnableAllInfo">Включает все компоненты Material 3, которые сейчас поддерживаются Hologram. Ниже каждый компонент можно настроить отдельно.</string>
+    <string name="HologramMd3Available">Настроить компоненты Material 3</string>
+    <string name="HologramMd3ScopeInfo">Эти переключатели влияют только на перечисленные компоненты. Остальные части клиента ещё не полностью переведены на Material 3.</string>
 </resources>

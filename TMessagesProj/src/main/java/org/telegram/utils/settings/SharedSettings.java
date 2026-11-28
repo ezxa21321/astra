@@ -73,6 +73,30 @@ public final class SharedSettings {
     public static final BooleanSetting hologramMd3FloatingButton =
         BooleanSetting.of("hologram_md3_floating_button", false);
 
+    /** Returns true only when every currently implemented Hologram MD3 style is enabled. */
+    public static boolean isHologramMd3Enabled() {
+        return hologramMd3Player.get()
+            && hologramMd3ProfileButtons.get()
+            && hologramMd3Loading.get()
+            && hologramMd3Slider.get()
+            && hologramMd3Switch.get()
+            && hologramMd3ChatHeader.get()
+            && hologramMd3Navigation.get()
+            && hologramMd3FloatingButton.get();
+    }
+
+    /** Enables or disables all Material 3 components currently supported by Hologram. */
+    public static void setHologramMd3Enabled(boolean enabled) {
+        hologramMd3Player.set(enabled);
+        hologramMd3ProfileButtons.set(enabled);
+        hologramMd3Loading.set(enabled);
+        hologramMd3Slider.set(enabled);
+        hologramMd3Switch.set(enabled);
+        hologramMd3ChatHeader.set(enabled);
+        hologramMd3Navigation.set(enabled);
+        hologramMd3FloatingButton.set(enabled);
+    }
+
     private SharedSettings() {
     }
 }

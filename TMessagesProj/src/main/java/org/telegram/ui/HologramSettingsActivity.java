@@ -16,7 +16,11 @@ import org.telegram.utils.settings.SharedSettings;
 
 import java.util.ArrayList;
 
-/** Client-specific profile settings. */
+/**
+ * Hologram settings, organized as a compact category menu inspired by ExteraGram.
+ * The MD3 master switch enables every Material 3 component currently implemented
+ * by Hologram; individual switches remain available for fine-grained control.
+ */
 public class HologramSettingsActivity extends UniversalFragment {
     private final int page;
 
@@ -60,13 +64,18 @@ public class HologramSettingsActivity extends UniversalFragment {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (page == 0) {
-            items.add(UItem.asButton(1, getString(R.string.General)));
-            items.add(UItem.asButton(4, getString(R.string.HologramAppearance)));
+            items.add(UItem.asHeader(getString(R.string.HologramGeneralSection)));
+            items.add(UItem.asButton(1, getString(R.string.HologramProfile)));
             items.add(UItem.asShadow(null));
+            items.add(UItem.asHeader(getString(R.string.HologramAppearance)));
+            items.add(UItem.asButton(4, getString(R.string.HologramMaterial3), getString(R.string.HologramMd3Available)));
+            items.add(UItem.asShadow(getString(R.string.HologramExteraCredit)));
             return;
         }
         if (page == 2) {
             items.add(UItem.asHeader(getString(R.string.HologramMaterial3)));
+            items.add(UItem.asCheck(16, getString(R.string.HologramMd3EnableAll)).setChecked(SharedSettings.isHologramMd3Enabled()));
+            items.add(UItem.asShadow(getString(R.string.HologramMd3EnableAllInfo)));
             items.add(UItem.asCheck(10, getString(R.string.HologramMd3Loading)).setChecked(SharedSettings.hologramMd3Loading.get()));
             items.add(UItem.asCheck(11, getString(R.string.HologramMd3Slider)).setChecked(SharedSettings.hologramMd3Slider.get()));
             items.add(UItem.asCheck(12, getString(R.string.HologramMd3Switch)).setChecked(SharedSettings.hologramMd3Switch.get()));
@@ -75,7 +84,7 @@ public class HologramSettingsActivity extends UniversalFragment {
             items.add(UItem.asCheck(15, getString(R.string.HologramMd3Fab)).setChecked(SharedSettings.hologramMd3FloatingButton.get()));
             items.add(UItem.asCheck(5, getString(R.string.HologramMd3Player)).setChecked(SharedSettings.hologramMd3Player.get()));
             items.add(UItem.asCheck(6, getString(R.string.HologramMd3ProfileButtons)).setChecked(SharedSettings.hologramMd3ProfileButtons.get()));
-            items.add(UItem.asShadow(null));
+            items.add(UItem.asShadow(getString(R.string.HologramMd3ScopeInfo)));
             return;
         }
         items.add(UItem.asHeader(getString(R.string.HologramProfile)));
@@ -85,12 +94,22 @@ public class HologramSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(getString(R.string.HologramIdInfo)));
     }
 
+    private void refreshSettings() {
+        listView.adapter.update(true);
+        if (getParentLayout() != null) {
+            getParentLayout().rebuildFragments(0);
+        }
+    }
+
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
         if (item.id == 1) {
             presentFragment(new HologramSettingsActivity(1));
         } else if (item.id == 4) {
             presentFragment(new HologramSettingsActivity(2));
+        } else if (item.id == 16) {
+            SharedSettings.setHologramMd3Enabled(!SharedSettings.isHologramMd3Enabled());
+            refreshSettings();
         } else if (item.id == 5 || item.id == 6 || item.id >= 10 && item.id <= 15) {
             switch (item.id) {
                 case 5: SharedSettings.hologramMd3Player.toggle(); break;
@@ -102,20 +121,17 @@ public class HologramSettingsActivity extends UniversalFragment {
                 case 14: SharedSettings.hologramMd3Navigation.toggle(); break;
                 case 15: SharedSettings.hologramMd3FloatingButton.toggle(); break;
             }
-            listView.adapter.update(true);
-            if (getParentLayout() != null) getParentLayout().rebuildFragments(0);
+            refreshSettings();
         } else if (item.id == 2) {
             SharedSettings.hologramHidePhoneNumber.toggle();
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
-            listView.adapter.update(true);
-            if (getParentLayout() != null) getParentLayout().rebuildFragments(0);
+            refreshSettings();
         } else if (item.id == 3 && getParentActivity() != null) {
             AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
             builder.setTitle(getString(R.string.HologramShowIdDc));
             builder.setItems(new CharSequence[]{idModeName(0), idModeName(1), idModeName(2)}, (dialog, index) -> {
                 SharedSettings.hologramShowIdAndDc.set(index);
-                listView.adapter.update(true);
-                if (getParentLayout() != null) getParentLayout().rebuildFragments(0);
+                refreshSettings();
             });
             showDialog(builder.create());
         }
