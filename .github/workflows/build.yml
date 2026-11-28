@@ -1,5 +1,9 @@
 name: Build
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/exteragram-style-settings-md3
 
 jobs:
   build:
