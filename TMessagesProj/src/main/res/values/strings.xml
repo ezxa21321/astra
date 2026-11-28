@@ -11770,4 +11770,9 @@
     <string name="PlayerYandexLogout">Log Out of Yandex Music</string>
     <string name="PlayerYandexLogoutInfo">Videoshots will stop showing until you log in again.</string>
     <string name="HologramExteraCredit">Based on exteraGram</string>
+    <string name="HologramGeneralSection">General</string>
+    <string name="HologramMd3EnableAll">Enable all Material 3 styles</string>
+    <string name="HologramMd3EnableAllInfo">Turn on every Material 3 component currently supported by Hologram. You can still change each component separately below.</string>
+    <string name="HologramMd3Available">Configure Material 3 components</string>
+    <string name="HologramMd3ScopeInfo">These switches affect the listed components only. Other parts of the client are not yet fully converted to Material 3.</string>
 </resources>
