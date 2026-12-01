@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AppName">Hologram</string>
-    <string name="AppNameBeta">Hologram</string>
+    <string name="AppName">Astra</string>
+    <string name="AppNameBeta">Astra</string>
     <string name="LanguageName">Nederlands</string>
     <string name="English">Engels</string>
     <string name="LanguageNameInEnglish">Dutch</string>
