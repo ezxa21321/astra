@@ -38,7 +38,8 @@ public class LauncherIconController {
         NASA("NasaIcon", R.mipmap.icon_nasa_background, R.mipmap.icon_nasa_foreground, R.string.AppIconNasa),
         AMETHYST("AmethystIcon", R.mipmap.icon_amethyst_background, R.mipmap.icon_amethyst_foreground, R.string.AppIconAmethyst),
         CYBERPUNK("CyberpunkIcon", R.mipmap.icon_cyberpunk_background, R.mipmap.icon_cyberpunk_foreground, R.string.AppIconCyberpunk),
-        BATMAN("BatmanIcon", R.mipmap.icon_batman_background, R.mipmap.icon_batman_foreground, R.string.AppIconBatman);
+        BATMAN("BatmanIcon", R.mipmap.icon_batman_background, R.mipmap.icon_batman_foreground, R.string.AppIconBatman),
+        ICE("IceIcon", R.mipmap.icon_ice_background, R.mipmap.icon_ice_foreground, R.string.AppIconIce);
 
         public final String key;
         public final int background;
