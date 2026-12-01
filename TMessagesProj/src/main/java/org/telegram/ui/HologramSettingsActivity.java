@@ -5,6 +5,7 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.content.Context;
 import android.view.View;
 
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -17,9 +18,9 @@ import org.telegram.utils.settings.SharedSettings;
 import java.util.ArrayList;
 
 /**
- * Hologram settings, organized as a compact category menu inspired by ExteraGram.
+ * Astra settings, organized as a compact category menu inspired by ExteraGram.
  * The MD3 master switch enables every Material 3 component currently implemented
- * by Hologram; individual switches remain available for fine-grained control.
+ * by Astra; individual switches remain available for fine-grained control.
  */
 public class HologramSettingsActivity extends UniversalFragment {
     private final int page;
@@ -65,7 +66,7 @@ public class HologramSettingsActivity extends UniversalFragment {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (page == 0) {
             items.add(UItem.asHeader(getString(R.string.HologramGeneralSection)));
-            items.add(UItem.asButton(1, getString(R.string.HologramProfile)));
+            items.add(UItem.asButton(1, getString(R.string.General)));
             items.add(UItem.asShadow(null));
             items.add(UItem.asHeader(getString(R.string.HologramAppearance)));
             items.add(UItem.asButton(4, getString(R.string.HologramMaterial3), getString(R.string.HologramMd3Available)));
@@ -87,11 +88,21 @@ public class HologramSettingsActivity extends UniversalFragment {
             items.add(UItem.asShadow(getString(R.string.HologramMd3ScopeInfo)));
             return;
         }
+        items.add(UItem.asHeader(getString(R.string.AstraLastSeenSection)));
+        items.add(UItem.asCheck(7, getString(R.string.AstraRelativeLastSeen)).setChecked(SharedSettings.hologramRelativeLastSeen.get()));
+        items.add(UItem.asShadow(relativeLastSeenInfo()));
         items.add(UItem.asHeader(getString(R.string.HologramProfile)));
         items.add(UItem.asCheck(2, getString(R.string.HologramHidePhone)).setChecked(SharedSettings.hologramHidePhoneNumber.get()));
         items.add(UItem.asShadow(getString(R.string.HologramHidePhoneInfo)));
         items.add(UItem.asButton(3, getString(R.string.HologramShowIdDc), idModeName(SharedSettings.hologramShowIdAndDc.get())));
         items.add(UItem.asShadow(getString(R.string.HologramIdInfo)));
+    }
+
+    /** Description plus a live preview of how a status from three hours ago looks with the current setting. */
+    private String relativeLastSeenInfo() {
+        long threeHoursAgo = System.currentTimeMillis() / 1000 - 3 * 60 * 60;
+        String preview = LocaleController.formatDateOnline(threeHoursAgo, null);
+        return getString(R.string.AstraRelativeLastSeenInfo) + "\n\n" + LocaleController.formatString(R.string.AstraPreview, preview);
     }
 
     private void refreshSettings() {
@@ -122,6 +133,10 @@ public class HologramSettingsActivity extends UniversalFragment {
                 case 15: SharedSettings.hologramMd3FloatingButton.toggle(); break;
             }
             refreshSettings();
+        } else if (item.id == 7) {
+            SharedSettings.hologramRelativeLastSeen.toggle();
+            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
+            refreshSettings();
         } else if (item.id == 2) {
             SharedSettings.hologramHidePhoneNumber.toggle();
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
@@ -129,8 +144,11 @@ public class HologramSettingsActivity extends UniversalFragment {
         } else if (item.id == 3 && getParentActivity() != null) {
             AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
             builder.setTitle(getString(R.string.HologramShowIdDc));
-            builder.setItems(new CharSequence[]{idModeName(0), idModeName(1), idModeName(2)}, (dialog, index) -> {
-                SharedSettings.hologramShowIdAndDc.set(index);
+            // Display order: Bot API, Hide, Telegram API (stored values: 2, 0, 1).
+            final int[] modes = {2, 0, 1};
+            builder.setItems(new CharSequence[]{idModeName(2), idModeName(0), idModeName(1)}, (dialog, index) -> {
+                SharedSettings.hologramShowIdAndDc.set(modes[index]);
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
                 refreshSettings();
             });
             showDialog(builder.create());
