@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AppName">Hologram</string>
-    <string name="AppNameBeta">Hologram</string>
+    <string name="AppName">Astra</string>
+    <string name="AppNameBeta">Astra</string>
     <string name="LanguageName">English</string>
     <string name="English">English</string>
     <string name="LanguageNameInEnglish">English</string>
@@ -11679,7 +11679,7 @@
     <string name="FpnvConsentSimSlot">SIM Slot</string>
     <string name="FpnvConsentSimSlotValue">SIM %1$d</string>
     <string name="FpnvConsentPhoneNumber">Phone Number</string>
-    <string name="HologramSettings">Hologram settings</string>
+    <string name="HologramSettings">Astra settings</string>
     <string name="HologramProfile">Profile</string>
     <string name="HologramHidePhone">Hide phone number</string>
     <string name="HologramHidePhoneInfo">Hides your number on profile and settings screens. Change Telegram privacy settings to control who can see it.</string>
@@ -11772,7 +11772,13 @@
     <string name="HologramExteraCredit">Based on exteraGram</string>
     <string name="HologramGeneralSection">General</string>
     <string name="HologramMd3EnableAll">Enable all Material 3 styles</string>
-    <string name="HologramMd3EnableAllInfo">Turn on every Material 3 component currently supported by Hologram. You can still change each component separately below.</string>
+    <string name="HologramMd3EnableAllInfo">Turn on every Material 3 component currently supported by Astra. You can still change each component separately below.</string>
     <string name="HologramMd3Available">Configure Material 3 components</string>
     <string name="HologramMd3ScopeInfo">These switches affect the listed components only. Other parts of the client are not yet fully converted to Material 3.</string>
+    <string name="AstraLastSeenSection">Last seen</string>
+    <string name="AstraRelativeLastSeen">Relative last seen</string>
+    <string name="AstraRelativeLastSeenInfo">Shows how long ago a person was online instead of the exact time.</string>
+    <string name="AstraPreview">Preview: %1$s</string>
+    <string name="AstraLastSeenJustNow">last seen just now</string>
+    <string name="AstraTimeAgo">%1$s ago</string>
 </resources>
