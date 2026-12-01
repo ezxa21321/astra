@@ -39,7 +39,8 @@ public class LauncherIconController {
         AMETHYST("AmethystIcon", R.mipmap.icon_amethyst_background, R.mipmap.icon_amethyst_foreground, R.string.AppIconAmethyst),
         CYBERPUNK("CyberpunkIcon", R.mipmap.icon_cyberpunk_background, R.mipmap.icon_cyberpunk_foreground, R.string.AppIconCyberpunk),
         BATMAN("BatmanIcon", R.mipmap.icon_batman_background, R.mipmap.icon_batman_foreground, R.string.AppIconBatman),
-        ICE("IceIcon", R.mipmap.icon_ice_background, R.mipmap.icon_ice_foreground, R.string.AppIconIce);
+        ICE("IceIcon", R.mipmap.icon_ice_background, R.mipmap.icon_ice_foreground, R.string.AppIconIce),
+        GOOGLE_MD3("GoogleIcon", R.mipmap.icon_google_background, R.mipmap.icon_google_foreground, R.string.AppIconGoogle);
 
         public final String key;
         public final int background;
