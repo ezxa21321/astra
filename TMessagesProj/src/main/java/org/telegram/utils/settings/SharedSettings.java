@@ -49,6 +49,9 @@ public final class SharedSettings {
     public static final IntSetting hologramShowIdAndDc =
         IntSetting.of("hologram_show_id_and_dc", 0);
 
+    public static final BooleanSetting hologramRelativeLastSeen =
+        BooleanSetting.of("hologram_relative_last_seen", false);
+
     public static final BooleanSetting hologramMd3Player =
         BooleanSetting.of("hologram_md3_player", true);
 
