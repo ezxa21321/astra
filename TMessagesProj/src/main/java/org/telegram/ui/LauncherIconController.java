@@ -37,12 +37,7 @@ public class LauncherIconController {
         DEFAULT("DefaultIcon", R.mipmap.ic_launcher_background, R.mipmap.ic_launcher_foreground, R.string.AppIconDefault),
         NASA("NasaIcon", R.mipmap.icon_nasa_background, R.mipmap.icon_nasa_foreground, R.string.AppIconNasa),
         AMETHYST("AmethystIcon", R.mipmap.icon_amethyst_background, R.mipmap.icon_amethyst_foreground, R.string.AppIconAmethyst),
-        CYBERPUNK("CyberpunkIcon", R.mipmap.icon_cyberpunk_background, R.mipmap.icon_cyberpunk_foreground, R.string.AppIconCyberpunk),
-        VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
-        AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
-        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
-        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
-        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, true);
+        CYBERPUNK("CyberpunkIcon", R.mipmap.icon_cyberpunk_background, R.mipmap.icon_cyberpunk_foreground, R.string.AppIconCyberpunk);
 
         public final String key;
         public final int background;
