@@ -37,6 +37,7 @@ import androidx.annotation.RequiresApi;
 import androidx.annotation.StringRes;
 
 import org.telegram.utils.localization.Localization;
+import org.telegram.utils.settings.SharedSettings;
 import org.telegram.localization.LocalizationUtils;
 import org.telegram.messenger.time.FastDateFormat;
 import org.telegram.tgnet.Vector;
@@ -2631,9 +2632,34 @@ public class LocaleController {
         return text;
     }
 
+    /** Astra: "last seen 5 minutes ago" style. Returns null for dates older than a week. */
+    public static String formatRelativeLastSeen(long dateMs) {
+        long diff = Math.max(0, (System.currentTimeMillis() - dateMs) / 1000);
+        if (diff < 60) {
+            return getString(R.string.AstraLastSeenJustNow);
+        }
+        String ago;
+        if (diff < 3600) {
+            ago = formatPluralString("Minutes", (int) (diff / 60));
+        } else if (diff < 86400) {
+            ago = formatPluralString("Hours", (int) (diff / 3600));
+        } else if (diff < 7 * 86400) {
+            ago = formatPluralString("Days", (int) (diff / 86400));
+        } else {
+            return null;
+        }
+        return formatString(R.string.LastSeenFormatted, formatString(R.string.AstraTimeAgo, ago));
+    }
+
     public static String formatDateOnline(long date, boolean[] madeShorter) {
         try {
             date *= 1000;
+            if (SharedSettings.hologramRelativeLastSeen.get()) {
+                String relative = formatRelativeLastSeen(date);
+                if (relative != null) {
+                    return relative;
+                }
+            }
             Calendar rightNow = Calendar.getInstance();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
