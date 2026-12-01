@@ -1676,7 +1676,7 @@ public class Theme {
             if (isDark != UNKNOWN) {
                 return isDark == DARK;
             }
-            if ("Dark Blue".equals(name) || "Night".equals(name)) {
+            if ("Dark Blue".equals(name) || "Night".equals(name) || MonetTheme.isMonetThemeName(name)) {
                 isDark = DARK;
             } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name)) {
                 isDark = LIGHT;
@@ -4097,6 +4097,26 @@ public class Theme {
         sortAccents(themeInfo);
         themes.add(themeInfo);
         themesDict.put("Night", themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = MonetTheme.DARK_NAME;
+        themeInfo.assetName = MonetTheme.DARK_ASSET;
+        themeInfo.previewBackgroundColor = MonetTheme.getPreviewBackgroundColor(false);
+        themeInfo.previewInColor = MonetTheme.getPreviewInColor(false);
+        themeInfo.previewOutColor = MonetTheme.getPreviewOutColor();
+        themeInfo.sortIndex = 6;
+        themes.add(themeInfo);
+        themesDict.put(MonetTheme.DARK_NAME, themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = MonetTheme.BLACK_NAME;
+        themeInfo.assetName = MonetTheme.BLACK_ASSET;
+        themeInfo.previewBackgroundColor = MonetTheme.getPreviewBackgroundColor(true);
+        themeInfo.previewInColor = MonetTheme.getPreviewInColor(true);
+        themeInfo.previewOutColor = MonetTheme.getPreviewOutColor();
+        themeInfo.sortIndex = 7;
+        themes.add(themeInfo);
+        themesDict.put(MonetTheme.BLACK_NAME, themeInfo);
 
         String themesString = themeConfig.getString("themes2", null);
 
@@ -7312,6 +7332,7 @@ public class Theme {
     }
 
     public static File getAssetFile(String assetName) {
+        assetName = MonetTheme.resolveAssetName(assetName);
         File file = new File(ApplicationLoader.getFilesDirFixed(), assetName);
         long size;
         try {
@@ -7717,6 +7738,9 @@ public class Theme {
                 }
             }
             stringMap.put(key_wallpaperFileOffset, wallpaperFileOffset);
+            if (MonetTheme.isMonetAsset(assetName)) {
+                MonetTheme.apply(stringMap, MonetTheme.BLACK_ASSET.equals(assetName));
+            }
         } catch (Throwable e) {
             FileLog.e(e);
         } finally {
