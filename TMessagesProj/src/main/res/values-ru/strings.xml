@@ -359,7 +359,9 @@
     <string name="HologramMd3EnableAllInfo">Включает все компоненты Material 3, которые сейчас поддерживаются Astra. Ниже каждый компонент можно настроить отдельно.</string>
     <string name="HologramMd3Available">Настроить компоненты Material 3</string>
     <string name="HologramMd3ScopeInfo">Эти переключатели влияют только на перечисленные компоненты. Остальные части клиента ещё не полностью переведены на Material 3.</string>
-    <string name="AppIconFrog">Лягушка</string>
+    <string name="AppIconNasa">NASA</string>
+    <string name="AppIconAmethyst">Аметист</string>
+    <string name="AppIconCyberpunk">Киберпанк</string>
     <string name="AstraLastSeenSection">Время посещения</string>
     <string name="AstraRelativeLastSeen">Относительное время посещения</string>
     <string name="AstraRelativeLastSeenInfo">Показывает, сколько времени назад человек был в сети, вместо точного времени.</string>
